@@ -1,0 +1,6 @@
+node_modules
+dist
+# student data is synced from the vault (personal data, ~110 MB) — never commit it
+public/data
+# graded answer-sheet PDFs copied by npm run sync (personal data) — never commit
+exam-files

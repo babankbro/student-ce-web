@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#e3e6ec;--acc:#2f5bd3;--acc-soft:#e8eefc;
+  --ok:#1f8a4c;--ok-soft:#e3f4ea;--warn:#a86400;--warn-soft:#fdf1dc;--add:#6b3fc4;--add-soft:#efe8fb;--x:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e6e9ef;--muted:#9aa3b5;--line:#2c3340;
+  --acc:#7d9cf0;--acc-soft:#22304f;--ok:#5cc98a;--ok-soft:#173326;--warn:#f0b35a;--warn-soft:#3a2c14;--add:#b79af0;--add-soft:#2e2445;--x:#f08a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Sarabun,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 10px}h3{font-size:16px;margin:0}
+.sub{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+table{border-collapse:collapse;width:100%}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto}
+.code{font-weight:700;white-space:nowrap}
+.chip{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12.5px;background:var(--acc-soft);color:var(--acc);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.add{background:var(--add-soft);color:var(--add)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.group{border-left:5px solid var(--acc)}
+.gid{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;margin-right:8px}
+.members a{color:inherit;text-decoration:none}.members a:hover{text-decoration:underline}
+.wk{border-collapse:collapse;font-size:12.5px;min-width:760px}.wk th,.wk td{border:1px solid var(--line);padding:4px;text-align:center}
+.wk td.c{background:var(--acc-soft)}.wk td.r{background:var(--add-soft)}.wk td small{display:block;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;font:inherit;cursor:pointer}
+.filters button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+details.st{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0}
+details.st>summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;list-style:none}
+details.st>summary::-webkit-details-marker{display:none}
+details.st .body{padding:0 16px 16px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:6px 0 2px}
+.bar span{display:block}.b1{background:#5b7fe0}.b2{background:#38a169}.b3{background:#e0a33b}.b4{background:#b48ae8}
+.legend{font-size:12.5px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}
+ul.notes{margin:6px 0;padding-left:20px}
+tr.rep td{background:var(--add-soft)}tr.addl td{background:var(--warn-soft)}
+.term{font-weight:700;white-space:nowrap}
+@media print{.filters{display:none}details.st{break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const R = /*__DATA__*/null;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const DAYS = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'];
+const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const byNo = Object.fromEntries(R.students.map((s) => [s.no, s]));
+
+function week(courses) {
+  const cell = {};
+  for (const c of courses) for (const sl of c.slots || []) for (let h = sl.start; h < sl.end; h++) cell[`${sl.day}-${h}`] = c;
+  let h = '<div class="scroll"><table class="wk"><tr><th></th>' + HOURS.map((x) => `<th>${String(x).padStart(2, '0')}</th>`).join('') + '</tr>';
+  for (const d of DAYS) {
+    h += `<tr><th>${d}</th>`;
+    for (let i = 0; i < HOURS.length; i++) {
+      const c = cell[`${d}-${HOURS[i]}`];
+      if (!c) { h += '<td></td>'; continue; }
+      let span = 1;
+      while (i + span < HOURS.length && cell[`${d}-${HOURS[i + span]}`] === c) span++;
+      h += `<td colspan="${span}" class="${c.kind === 'แทน' ? 'r' : 'c'}"><b>${esc(c.code)}</b><small>${esc(c.name)}</small>${c.kind === 'แทน' ? `<small>${esc(c.section)} · แทน ${esc(c.instead_of)}</small>` : ''}</td>`;
+      i += span - 1;
+    }
+    h += '</tr>';
+  }
+  return h + '</table></div>';
+}
+
+function srcText(x) {
+  return x.sources.map((s) => `${esc(s.code)} ${esc(s.name)} (${s.credits} นก., ${esc(s.grade)})`).join(' + ');
+}
+
+function student(s) {
+  const c = s.credits;
+  const pct = (v) => `${(v / 126) * 100}%`;
+  const studied = s.terms.reduce((a, t) => a + t.credits, 0);
+  let h = `<details class="st" id="s${s.no}" data-g="${s.group}"><summary><span class="gid">${s.group}</span>
+    <h3>${s.no}. ${esc(s.name)}</h3><span class="sub">${esc(s.field)}</span>
+    ${s.confirmed.map((x) => `<span class="chip ok">✔ ${x.code}${x.combo ? ' (2→1)' : ''}</span>`).join('')}
+    ${s.pending.map((x) => `<span class="chip warn">⏳ ${x.code} (2→1)</span>`).join('')}
+    ${s.replacements.map((x) => `<span class="chip add">＋ ${x.code}</span>`).join('')}
+    <span class="sub" style="margin-left:auto">ได้แล้ว ${c.earned} · ต้องเรียน ${c.remaining} นก.</span></summary><div class="body">`;
+  h += `<div class="bar"><span class="b1" style="width:${pct(c.t1)}"></span><span class="b2" style="width:${pct(c.transfer)}"></span><span class="b3" style="width:${pct(studied)}"></span></div>
+    <div class="legend"><i class="b1"></i>พื้นฐานร่วม 1/2569 ${c.t1}<i class="b2"></i>เทียบโอน ${c.transfer}<i class="b3"></i>ต้องเรียนต่อ ${c.remaining} · รวม ${c.total}/126</div>`;
+  if (s.confirmed.length || s.pending.length) {
+    h += '<div class="scroll"><table style="margin-top:10px"><tr><th>วิชาที่เทียบภาคนี้</th><th>วิชา ปวส.</th><th>สถานะ</th></tr>';
+    for (const x of [...s.confirmed, ...s.pending])
+      h += `<tr><td><span class="code">${x.code}</span> ${esc(x.name)} (${x.credits} นก.)</td><td>${srcText(x)}</td><td><span class="chip ${x.status.startsWith('ยืนยัน') ? 'ok' : 'warn'}">${esc(x.status)}</span></td></tr>`;
+    h += '</table></div>';
+  }
+  const notes = [
+    ...[...s.confirmed, ...s.pending].filter((x) => x.why).map((x) => `เทียบ 2→1 ${x.code}: ${esc(x.why)}${x.grade ? ` · เกรดเฉลี่ยถ่วงน้ำหนัก ${x.grade}` : ''}${x.coverage ? '<ul>' + x.coverage.map(([t, b]) => `<li>${esc(t)} ← ${esc(b)}</li>`).join('') + '</ul>' : ''}${x.check ? `✔ ${esc(x.check)}<br>` : ''}${x.alts.length ? `วิชาที่พิจารณาแต่ไม่เลือก: ${esc(x.alts.join('; '))}<br>` : ''}${esc(x.fallback)}`),
+    ...s.swaps.map((w) => `สลับวิชาต้นทางของ ${esc(w.slot)} ${esc(w.slot_name)}: เดิม ${esc(w.from)} → ${esc(w.to)} ${esc(w.why)}`),
+    ...s.fills.map(esc),
+    ...s.notes.map((n) => `⚠️ ${esc(n)}`),
+  ];
+  if (notes.length) h += `<ul class="notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`;
+  h += '<div class="scroll"><table style="margin-top:8px"><tr><th>ภาค</th><th>รหัส</th><th>ชื่อวิชา</th><th>นก.</th><th>หมายเหตุ</th></tr>';
+  for (const t of s.terms)
+    t.courses.forEach((co, i) => {
+      const cls = co.kind === 'แทน' ? 'rep' : co.kind === 'เรียนเพิ่ม' ? 'addl' : '';
+      const note = co.kind === 'แทน' ? `เรียนแทน ${co.instead_of} · ${co.section} ${co.time}` : co.kind === 'เรียนเพิ่ม' ? `เรียนเพิ่ม (${co.note || 'เทียบไม่ได้'})` : (co.time || '');
+      h += `<tr class="${cls}">${i === 0 ? `<td class="term" rowspan="${t.courses.length}">${esc(t.label)}<br><span class="sub">${t.credits} นก.</span></td>` : ''}<td class="code">${esc(co.code)}</td><td>${esc(co.name)}</td><td>${co.credits}</td><td>${esc(note)}</td></tr>`;
+    });
+  h += '</table></div>';
+  return h + '</div></details>';
+}
+
+function render(filter = 'all') {
+  let h = `<h1>${esc(R.title)}</h1><div class="sub">ยืนยันโดยอาจารย์ที่ปรึกษา ${esc(R.decided)} · ${R.students.length} คน · ${R.groups.length} กลุ่ม</div>`;
+  h += '<h2>การยืนยันรายวิชาเทียบโอน ภาค 2/2569</h2><div class="card scroll"><table><tr><th>วิชา</th><th>เวลา</th><th>เงื่อนไข</th><th>เวลาที่ว่างให้เรียน</th></tr>';
+  for (const d of R.decisions)
+    h += `<tr><td><span class="code">${d.code}</span> ${esc(d.name)} (${d.credits} นก.)</td><td>${esc(d.time)}</td><td>${esc(d.rule)}</td><td>${esc(d.then)}</td></tr>`;
+  h += `</table><p class="sub">${esc(R.rest)} · วิชาที่เรียนแทนเปิดที่ห้อง CE.6741 ในช่วงเวลาเดียวกับวิชาที่เทียบได้ จึงไม่ชนกับตาราง CE.6921</p></div>`;
+  h += '<h2>กลุ่มนักศึกษาตามแผนการเรียน</h2><div class="groups">';
+  for (const g of R.groups)
+    h += `<div class="card group"><h3><span class="gid">${g.id}</span>${esc(g.label)}</h3>
+      <p class="sub">${g.members.length} คน · ลงเรียนภาค 2/2569 ${g.term2_credits} นก.</p>
+      <div class="members">${g.members.map((n) => `<a class="chip" href="#s${n}">${n} ${esc(byNo[n].name.replace(/^(นางสาว|นาย)/, ''))}</a>`).join('')}</div></div>`;
+  h += '</div>';
+  for (const g of R.groups)
+    h += `<div class="card"><h3><span class="gid">${g.id}</span>ตารางเรียน 2/2569 ของกลุ่ม ${g.id} (${g.term2_credits} นก.)</h3>${week(g.term2)}</div>`;
+  h += '<h2>แผนการเรียนรายบุคคล</h2><div class="filters">' +
+    ['all', ...R.groups.map((g) => g.id)].map((f) => `<button data-f="${f}" class="${f === filter ? 'on' : ''}">${f === 'all' ? 'ทุกกลุ่ม' : 'กลุ่ม ' + f}</button>`).join('') +
+    '<button data-x="open">เปิดทั้งหมด</button><button data-x="close">ปิดทั้งหมด</button></div>';
+  h += R.students.filter((s) => filter === 'all' || s.group === filter).map(student).join('');
+  h += `<p class="sub">สร้างจาก ${esc(R.generated)} · ตารางเวลาจาก PDF ตารางเรียนภาค 2/2569 · หน่วยกิตต่อภาคเกิน 22 นก. ต้องตรวจข้อบังคับ มกส.</p>`;
+  document.getElementById('app').innerHTML = h;
+  document.querySelectorAll('.filters button').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.f) return render(b.dataset.f);
+      document.querySelectorAll('details.st').forEach((d) => (d.open = b.dataset.x === 'open'));
+    }));
+  document.querySelectorAll('.members a').forEach((a) =>
+    a.addEventListener('click', () => { const d = document.querySelector(a.getAttribute('href')); if (d) d.open = true; }));
+}
+render();
+</script>
+</body>
+</html>

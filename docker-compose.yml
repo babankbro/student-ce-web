@@ -1,0 +1,28 @@
+# Deployed to /opt/student-ce on the "spinal" server:
+#   /opt/student-ce/app          <- this project's source (built into the web image)
+#   /opt/student-ce/data         <- public/data (data.json + ใบเกรด/ + exams/), mounted read-only
+#   /opt/student-ce/exam-files   <- graded answer-sheet PDFs (exam-files/), served at /data/exams/files/
+#   /opt/student-ce/auth         <- exams.htpasswd (password for /exams), created on the server only
+#   /opt/student-ce/cloudflared  <- tunnel config.yml + credentials (student-ce.iaaaiksu.com)
+name: student-ce
+
+services:
+  web:
+    build: ./app
+    image: student-ce-web:latest
+    restart: unless-stopped
+    volumes:
+      - ./data:/usr/share/nginx/html/data:ro
+      - ./exam-files:/usr/share/nginx/exam-files:ro
+      - ./auth:/etc/nginx/auth:ro
+    ports:
+      - "127.0.0.1:8090:80"   # local check only; public traffic comes via the tunnel
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - web
